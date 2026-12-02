@@ -24,10 +24,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mypy>=2.3.0",
     "pandas-stubs>=3.0.5.260730",
     "pytest>=8.0.0",
     "ruff>=0.15.21",
+    "ty>=1.0.0",
     "types-networkx>=3.6.1.20260728",
     "types-shapely>=2.1.0.20260728",
 ]
@@ -42,31 +42,25 @@ target-version = "py311"
 # literals run long; readability wins.
 select = ["E4", "E7", "E9", "F", "I"]
 
-[tool.mypy]
-python_version = "3.11"
-files = ["."]
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
 # Alembic revision scripts are generated, and GeoAlchemy2 attaches its
-# create_geospatial_* operations to `op` at runtime where mypy cannot see
-# them.  Hand-written alembic/env.py is still checked.
-exclude = ["^\\.venv/", "^alembic/versions/"]
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_unreachable = true
-no_implicit_optional = true
-check_untyped_defs = true
-disallow_untyped_defs = true
+# create_geospatial_* operations to `op` at runtime where a type checker cannot
+# see them.  Hand-written alembic/env.py is still checked.
+exclude = ["alembic/versions"]
 
-# No stubs published and no py.typed marker: gtfs-realtime-bindings ships
-# generated protobuf modules, apscheduler 3.x predates inline typing.
-[[tool.mypy.overrides]]
-module = ["google.transit.*", "apscheduler.*"]
-ignore_missing_imports = true
+[tool.ty.rules]
+# Carried over from mypy's warn_unused_ignores / warn_redundant_casts.
+unused-ignore-comment = "error"
+redundant-cast = "error"
 
-# Test bodies are still checked; only the "-> None" on every test function
-# is waived — 400+ signatures of pure ceremony that catch nothing.
-[[tool.mypy.overrides]]
-module = ["tests.*"]
-disallow_untyped_defs = false
+[tool.ty.analysis]
+# gtfs-realtime-bindings ships protoc-generated modules with no .pyi: FeedMessage
+# and friends are built into globals() at import time, so nothing can see them
+# statically.  Treat the package as Any (what mypy's ignore_missing_imports did).
+replace-imports-with-any = ["google.transit.**"]
 
 [tool.ruff.lint.isort]
 known-first-party = [

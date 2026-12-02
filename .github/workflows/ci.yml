@@ -16,7 +16,7 @@ jobs:
       - name: Lint
         run: uv run ruff check .
       - name: Type check
-        run: uv run mypy
+        run: uv run ty check --output-format github
       - name: Unit tests (SQLite)
         run: uv run pytest -q
 
